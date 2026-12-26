@@ -1,0 +1,22 @@
+{
+  "status": "design_example_only",
+  "primary_runtime": {
+    "name": "pi",
+    "intended_version": "1.12.0",
+    "implemented": false
+  },
+  "alternative_runtime": {
+    "name": "opencode",
+    "implemented": false
+  },
+  "search": {
+    "provider": "tavily",
+    "credential_environment_variable": "TAVILY_API_KEY",
+    "external_extension": {
+      "name": "pi-web-core",
+      "version": "0.1.1",
+      "variant": "DivingWorld Fixed",
+      "source_policy": "external_dependency_do_not_copy_or_modify"
+    }
+  }
+}

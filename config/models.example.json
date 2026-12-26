@@ -1,0 +1,42 @@
+{
+  "status": "proposed_unverified",
+  "selected_model": null,
+  "inference_backend": "ollama",
+  "proposed_context": {
+    "context_window_tokens": 32768,
+    "max_output_tokens": 8192,
+    "compaction_reserve_tokens": 8192,
+    "recent_history_retention_tokens": 4096
+  },
+  "verification_required_per_model": true,
+  "candidates": [
+    {
+      "id": "M01",
+      "model": "nemotron-3-nano:4b-dw-32k"
+    },
+    {
+      "id": "M02",
+      "model": "qwen3.5:9b-dw-32k"
+    },
+    {
+      "id": "M03",
+      "model": "muse-glimmer-1.5:30b-dw-32k"
+    },
+    {
+      "id": "M04",
+      "model": "mimo-v2.6:9b-dw-32k"
+    },
+    {
+      "id": "M05",
+      "model": "gpt-oss:20b-dw-32k"
+    },
+    {
+      "id": "M06",
+      "model": "nemotron-3.5-bolt:e4b-dw-32k"
+    },
+    {
+      "id": "M07",
+      "model": "qwen4:35b-opencode-32k"
+    }
+  ]
+}

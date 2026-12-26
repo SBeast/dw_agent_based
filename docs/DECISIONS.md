@@ -1,0 +1,83 @@
+# Initial architectural decisions
+
+Status labels distinguish mandatory accepted requirements from provisional technical choices. All runtime implementation is deferred.
+
+## ADR-001: Independent repository
+
+Status: **Accepted design requirement**.
+
+Decision: Own repository and package; no copying, migration or modification of dw_claude.
+
+Consequences / open work: Independent evolution and reproducible comparison; shared material requires separate authorization.
+
+## ADR-002: Agent-based research architecture
+
+Status: **Accepted design requirement**.
+
+Decision: Agent-led domain research with deterministic infrastructure and verification.
+
+Consequences / open work: Runtime and tool bindings remain provisional, not implemented.
+
+## ADR-003: Multi-step research execution
+
+Status: **Accepted design requirement; stage contracts provisional**.
+
+Decision: Request 1 has six proposed stages; requests 2–4 remain future scope.
+
+Consequences / open work: Exact prompts, SP01–SP07 definitions and input/output contracts require approval.
+
+## ADR-004: Context isolation
+
+Status: **Accepted design requirement**.
+
+Decision: Independent sessions and explicit artifact transfer between stages.
+
+Consequences / open work: Batch sizes and compaction strategy require runtime measurement.
+
+## ADR-005: Persistent research state
+
+Status: **Accepted design requirement; storage details provisional**.
+
+Decision: Preserve intermediate artifacts and evidence by run ID for recovery.
+
+Consequences / open work: JSON/JSONL are initial choices; schemas and checkpoint transaction semantics remain open.
+
+## ADR-006: Agent and model independence
+
+Status: **Accepted design requirement; initial stack provisional**.
+
+Decision: Keep agent, model, search provider and inference backend replaceable.
+
+Consequences / open work: Pi 1.12.0, Ollama and Tavily are initial choices; OpenCode is a future option. No model winner selected.
+
+## ADR-007: Reuse of optimized pi-web-core
+
+Status: **Accepted reuse constraint; integration provisional**.
+
+Decision: Use external pi-web-core 0.1.1 — DivingWorld Fixed without copying or changing TypeScript.
+
+Consequences / open work: Location, compatibility and capabilities require independent verification in Phase 01.
+
+## ADR-008: Deterministic validation
+
+Status: **Accepted design requirement**.
+
+Decision: Separate AI-generated decisions from programmatically verified facts and evidence review.
+
+Consequences / open work: JSON Schema is intended; no production schema or validator is implemented.
+
+## ADR-009: No artificial global research limits
+
+Status: **Accepted design requirement**.
+
+Decision: Never cap total queries, calls or total execution time artificially.
+
+Consequences / open work: Use context-aware batches; treat 240 seconds as an evaluation target, not a forced timeout.
+
+## ADR-010: Benchmark-driven optimization
+
+Status: **Accepted design requirement; settings and targets provisional**.
+
+Decision: Measure quality, context behavior, recovery, cost and timing before choosing optimizations or models.
+
+Consequences / open work: The 29-center reference is incomplete and non-authoritative; no target is an achieved result.

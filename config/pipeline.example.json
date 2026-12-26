@@ -1,0 +1,62 @@
+{
+  "status": "design_example_only",
+  "run_directory_pattern": "runs/{run_id}",
+  "independent_session_per_stage": true,
+  "context_aware_batching": "planned",
+  "global_research_limits": null,
+  "requests": [
+    {
+      "id": 1,
+      "stages": [
+        {
+          "id": "STEP01",
+          "placeholder": "prompts/request_1/step_01_geography.md"
+        },
+        {
+          "id": "STEP02",
+          "placeholder": "prompts/request_1/step_02_discovery.md"
+        },
+        {
+          "id": "STEP03",
+          "placeholder": "prompts/request_1/step_03_directories.md"
+        },
+        {
+          "id": "STEP04",
+          "placeholder": "prompts/request_1/step_04_coverage.md"
+        },
+        {
+          "id": "STEP05",
+          "placeholder": "prompts/request_1/step_05_url_resolution.md"
+        },
+        {
+          "id": "STEP06",
+          "placeholder": "prompts/request_1/step_06_consolidation.md"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "stages": []
+    },
+    {
+      "id": 3,
+      "stages": []
+    },
+    {
+      "id": 4,
+      "stages": []
+    }
+  ],
+  "planned_artifacts": [
+    "input.json",
+    "geography.json",
+    "candidates.json",
+    "evidence.jsonl",
+    "coverage.json",
+    "state.json",
+    "response_1.json",
+    "response_2.json",
+    "response_3.json",
+    "response_4.json"
+  ]
+}

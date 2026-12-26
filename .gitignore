@@ -1,0 +1,41 @@
+# Local environments and Python tooling
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Secrets and machine-specific settings
+.env
+.env.*
+!.env.example
+*.local.*
+.crawler.local.toml
+config/*
+!config/README.md
+!config/*.example.json
+*.pem
+*.key
+
+# Generated research artifacts and benchmark outputs
+runs/*
+!runs/.gitkeep
+benchmarks/results/*
+!benchmarks/results/.gitkeep
+*.log
+logs/
+.cache/
+
+# Editor and OS files
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
