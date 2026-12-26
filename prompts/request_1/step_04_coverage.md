@@ -4,6 +4,6 @@
 
 Implementation status: not implemented; reserved for Phase 02 after approval.
 
-Intended responsibility: Identify geographic gaps and perform additional targeted searches, including local-language searches when necessary.
+Intended responsibility: Apply SP08 and SP10 as needed (definitions not supplied); identify geographic gaps and perform additional targeted searches, including local-language searches when necessary.
 
-Proposed boundary: independent agent session; relevant persisted input/evidence subset; structured output artifacts and incremental checkpoints. Exact contracts, prompt wording, validation, and batch budgets remain to be designed. No research instructions are implemented here.
+Proposed boundary: agent-owned task/batches with independent sequential child contexts; relevant persisted input/evidence subset; structured output artifacts and incremental checkpoints. Exact contracts, prompt wording, validation, and batch budgets remain to be designed. No research instructions are implemented here.

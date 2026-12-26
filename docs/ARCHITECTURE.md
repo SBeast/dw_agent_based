@@ -1,6 +1,6 @@
-# Proposed architecture
+# Proposed architecture — sequential agent-owned research
 
-All components, diagrams, lifecycle operations, and interfaces below are **proposed**, not implemented. Phase 00 supplies namespace placeholders only.
+**Documentation/skeleton design only. No runtime, launcher, subagent, schema, checkpoint or research implementation is approved or delivered.** This revision refines Phase 00 using the user-supplied Muse handoff v1.0 (2026-12-26). Reported observations are not independently verified measurements.
 
 ## Principles
 
@@ -9,7 +9,7 @@ All components, diagrams, lifecycle operations, and interfaces below are **propo
 - Persistent intermediate state and checkpoint-based execution and recovery.
 - Evidence-based research; preserve original source URLs and provenance.
 - Dynamically determine geography; no hardcoded research countries, regions, cities, or business names in production logic or prompts.
-- Deterministic validation wherever practical; explicitly distinguish AI-generated decisions from programmatically verified facts.
+- Domain-independent structural validation wherever practical; agents own semantic decisions, with factual support assessed separately from structural validity.
 - Prevent unsupported or fabricated results; unresolved claims remain unresolved.
 - Reproducible benchmarks and configuration-driven execution.
 - Secure credential management.
@@ -17,121 +17,157 @@ All components, diagrams, lifecycle operations, and interfaces below are **propo
 - Context-aware batching keeps individual operations within safe context budgets.
 - No silent loss of research evidence.
 
-## Proposed components and responsibilities
+## Ownership and superseded interpretation
 
-| Component | Responsibility / intended location |
+The main agent owns research planning, decomposition, delegation, semantic decisions and review. A child owns one bounded task or batch and persists its output before completing. Future research decisions live in versioned prompts, not Python business logic.
+
+Python is a domain-independent file and execution layer only: load prompts; check/pass files; launch/wait for sessions; validate JSON, future schemas and manifest references; enforce safe paths; stage writes; publish checkpoints; record status/time/errors; relay structural errors. It must not classify websites, generate queries, deduplicate businesses, choose geographic scope, select evidence semantically, or alter research data. It can copy bytes unchanged and verify structural references without deciding what evidence is relevant.
+
+**Superseded design interpretation:** earlier orchestration/validation wording that could assign planning, business deduplication, geographic calculations or semantic evidence selection to Python is replaced by this ownership boundary (ADR-012). No implemented hybrid business logic existed to remove. Programmatic structural checks do not prove factual correctness. Request 2 owns detailed business verification and exact distance checks; its future method is open and must respect this boundary.
+
+## Proposed components
+
+| Component | Responsibility and owner |
 |---|---|
-| Pipeline Orchestrator | Schedule stages, coordinate batches and recovery; `src/dw_agent/pipeline/` |
-| Agent Runtime Adapter | Isolate Pi-specific sessions and capabilities; future OpenCode option; `agents/` |
-| Model Configuration | Select explicitly configured candidates and verified context capabilities; `config/` |
-| Research Prompt Registry | Version stage prompts and contracts; `prompts/` |
-| Persistent Research State | Record stage progress and accepted artifact versions; `storage/` |
-| Evidence Store | Preserve append-oriented evidence, original URLs, queries, provenance; `storage/` |
-| Candidate Registry | Track candidate identity, aliases, URL resolution, and deduplication decisions; `storage/` |
-| Geographic Coverage Tracking | Track dynamic scope, searched areas, and unresolved coverage gaps; `storage/` |
-| Deterministic Validation | Check contracts, references, duplicates, URL structure, and geographic calculations where supported; `validation/` |
-| Checkpoint and Recovery | Define consistent resumable boundaries and artifact integrity; `pipeline/` and `storage/` |
-| Benchmark Framework | Isolated scenarios, references, measurements, and comparisons; `benchmarks/` |
-| Structured Logging | Run/stage/batch identifiers, outcomes, errors, timing, and redaction; future cross-cutting facility |
-| CLI | Accept configuration and explicit run/resume operations; `cli/` |
+| Pipeline Orchestrator | Main agent plans/decomposes/reviews; thin `pipeline/` execution layer follows agent-authored manifests |
+| Agent Runtime Adapter | Domain-independent session launch/wait, capability mapping, isolation and compact return transport; `agents/` |
+| Model Configuration | Explicit experimental settings; Muse-only first PoC, replaceable model/backend; `config/` |
+| Research Prompt Registry | Versioned agent-owned research decisions, roles, tasks and batch contracts; `prompts/` |
+| Persistent Research State | Agent-authored progress and continuation records, structurally stored by execution layer; `storage/` |
+| Evidence Store | Append-only raw observations, original URLs, queries, provenance; compact indexes reference shards |
+| Candidate Registry | Agent-authored identities, aliases, URL decisions, possible duplicates and unresolved reasons |
+| Geographic Coverage Tracking | Agent-selected dynamic scope, gaps and semantic coverage decisions |
+| Deterministic Validation | JSON/schema, safe paths, artifact existence, stable/reference IDs and checkpoint structure only; `validation/` |
+| Checkpoint and Recovery | Structurally publish complete attempts; restart from last committed checkpoint without semantic rewriting |
+| Benchmark Framework | Isolated scenarios and measurements; later evidence adjudication follows approved evaluation policy |
+| Structured Logging | Status, timing, errors and run/task/batch/attempt IDs; redact secrets; no parent transcript dump |
+| CLI | Future input/configuration and launch/resume entry points; no command implemented |
 
 ## Proposed system diagram
 
 ```mermaid
 flowchart TD
-  CLI[CLI - proposed] --> O[Pipeline Orchestrator]
-  C[Model and Runtime Configuration] --> O
-  P[Research Prompt Registry] --> O
-  O --> A[Agent Runtime Adapter]
-  A --> PI[Pi Coding Agent - initial]
-  A --> OC[OpenCode - future]
-  A --> M[Replaceable Model and Inference Backend]
-  A --> S[Replaceable Search Provider / External Extension]
-  O --> V[Deterministic Validation]
-  O <--> R[Run State and Checkpoints]
-  A --> E[Evidence Store]
-  E --> V
-  R --- CR[Candidate Registry]
-  R --- G[Geographic Coverage]
-  V --> F[Accepted Structured Outputs]
-  O --> L[Structured Logs]
-  B[Benchmark Framework] --> CLI
-  F --> B
-  L --> B
+  U[Request and configuration] --> P[Python launcher - domain independent]
+  P --> M[Main agent - plans and reviews]
+  PR[Versioned role and task prompts] --> M
+  M --> T[Agent-authored task manifest]
+  T --> P
+  P --> C[One isolated child session - Muse medium]
+  C --> E[Append-only raw evidence shards]
+  C --> S[Staged candidate and continuation artifacts]
+  E --> V[Python structural checks]
+  S --> V
+  V --> K[Committed checkpoint and compact manifest]
+  K --> M
+  M --> N[Next task or fresh parent session]
+  N --> T
+  C --> W[Search tool - four HTTP workers proposed]
+  W --> E
+  R[Runtime adapter - native capability unknown] --- P
+  I[Ollama and replaceable inference backend] --- C
+  I --- M
+  B[Benchmark measurements] --- P
+  Note[One active LLM generation - parent waits] --- M
+  Note --- C
 ```
 
-## Runtime abstraction and context isolation
+## Sequential runtime abstraction
 
-The adapter will express session creation, capability discovery, configured model invocation, structured result handling, usage reporting, errors, and explicit termination/resume semantics without leaking vendor-specific state into domain artifacts. Exact interfaces are open. Pi 1.12.0 is the provisional first runtime; OpenCode remains an alternative. Search and inference backends must be replaceable independently. Reuse external pi-web-core 0.1.1 — DivingWorld Fixed without copying or editing its TypeScript source.
+Use one active LLM generation at a time. Parent delegation must block or pause generation until the child finishes; all completion/review generation happens afterward. Each child has independent messages and task/batch context. Loaded model weights may be reused only if the backend supports it; neither reuse nor parallel inference is assumed. Four Tavily HTTP workers are the initial proposed search-tool concurrency and do not imply concurrent LLM sessions.
 
-Each stage starts an independent agent session with explicit input, the applicable prompt, and only the relevant persisted evidence subset. Conversation history is not the system of record. Future context-aware batches and incremental checkpoints must account for tool responses, output reserve, retained history, and compaction overhead. Persist evidence before compaction; compaction must not become the sole evidence archive.
+Pi 1.12.0 and installed extensions must later be audited for native delegation, isolated sessions, tool access, model selection, blocking behavior and compact returns. These capabilities are unknown. If native support is unavailable, independent Pi sessions consume agent-authored task manifests via a thin Python launcher; Python must not invent the research workflow. No extension install is approved. OpenCode and other models/providers remain future replaceable alternatives.
 
-## Future research requests
+Initial PoC proposal: `muse-glimmer-1.5:30b-dw-32k`, thinking `medium`. Muse is the strongest candidate reported so far, not a proven benchmark winner. Preserve the existing reportedly running Muse baseline, shared settings, `dw_claude` and external optimized pi-web-core unchanged.
 
-| Request | Intended result |
-|---|---|
-| 1 — Dive Center Discovery | Discover centers in dynamic geography and their official URLs |
-| 2 — Dive Center Verification | Verify centers, official sites, geographic relevance, and eligibility |
-| 3 — Dive Spot Research | Extract source-backed spots, descriptions, technical data, flora, and fauna from approved sites |
-| 4 — Targeted Dive Center Research | Detailed spot research for one specified center |
+## Hierarchy and Request 1
 
-## Proposed Request 1 stages
+Request → Step → Agent Task → Agent Batch. A task is a semantic unit; a batch is the smallest fresh-context execution unit. Small tasks have one batch. The main agent authors more batches when remaining work or context capacity requires them. Each batch saves results, passes structural checks and publishes a checkpoint before the next begins. No artificial global cap on time, queries or tool calls is allowed.
 
-| Stage | Responsibility |
-|---|---|
-| STEP01 — Geographic Scope | Dynamically determine regions, neighboring cities, and coastal settlements from the input country, city, and straight-line search radius. |
-| STEP02 — Initial Discovery | Collect initial candidates using mandatory SP01–SP07 search patterns. Their authoritative definitions have not been supplied; obtain them in Phase 02 rather than inventing them. |
-| STEP03 — Directory Extraction | Extract candidate names, website URLs, geography, and source evidence from relevant directories. |
-| STEP04 — Geographic Coverage | Identify geographic gaps and perform additional targeted searches, including local-language searches when necessary. |
-| STEP05 — Official URL Resolution | Resolve missing, ambiguous, or conflicting official URLs with source evidence; preserve unresolved cases explicitly. |
-| STEP06 — Consolidation and Final Output | Deduplicate candidates, exclude clearly irrelevant records, validate output structure, and produce response_1.json. |
+| Step | Child role | Expected proposed artifacts |
+|---|---|---|
+| STEP01 | Geographic scope | `geography.json` |
+| STEP02 | Initial discovery, SP01–SP07 | `candidates.json`, evidence shards |
+| STEP03 | Directory extraction | updated candidates, evidence shards |
+| STEP04 | Coverage gaps, SP08 and SP10 as needed | `coverage.json`, candidates, evidence |
+| STEP05 | Official URL resolution, SP09 | `candidates_resolved.json`, `resolution_report.json`, evidence |
+| STEP06 | Consolidation and final output | `response_1.json` only here |
 
-STEP01 uses input country, city, and straight-line radius; coverage is discovered dynamically. SP01–SP07 are required future patterns but their definitions are missing and must not be invented. No prompts or stages are executable yet.
+Derive geography dynamically from country, city and straight-line radius. Do not assume all directory entries are in scope. Request 1 discovers candidates and evidence-supported official URLs; supported does not mean fully verified. Request 2 handles detailed verification, eligibility and exact distance checks. Requests 3/4 remain future general/targeted dive-spot research, including descriptions, technical characteristics, source URLs, flora and fauna. SP01–SP10 authoritative definitions are not supplied: preserve their assigned roles without inventing search patterns.
 
-## Proposed persistent artifacts
+## STEP05 atomic tasks
 
-All future artifacts are isolated under `runs/{run_id}/`. Exact schemas and filesystem layout beyond this boundary are undecided.
+| Task | Agent responsibility | Output / transition |
+|---|---|---|
+| 05.01 | Analyze candidates; normalize/classify URLs; reuse evidence; identify possible duplicates; create unresolved queue; no search | `candidates.json`, `unresolved_queue.json` |
+| 05.02 | Initial SP09 searches only for unresolved candidates; analyze and save after each batch | candidates, evidence shards, updated queue |
+| 05.03 | Adaptive search, local language and targeted fetch for ambiguous/conflicting cases; skip when queue empty | candidates, evidence shards, updated queue |
+| 05.04 | Independent semantic review, evidence consistency and duplicate review | `review.json`, candidates, queue; agent may justify a return to 05.03 |
+| 05.05 | Finalize registry/report without additional search | `candidates_resolved.json`, `resolution_report.json` |
 
-| Artifact | Intended contents |
-|---|---|
-| `input.json` | Original request, geographic inputs, configuration and reproducibility references |
-| `geography.json` | Dynamic regions, settlements, radius interpretation, and supporting evidence |
-| `candidates.json` | Candidate identities, aliases, proposed/verified URLs, status and evidence references |
-| `evidence.jsonl` | Original source URLs, search queries, collected evidence, timestamps, provenance and identifiers |
-| `coverage.json` | Areas/patterns searched, gaps, unresolved work and evidence references |
-| `state.json` | Run/stage/batch progress, accepted artifact versions, recovery position |
-| `response_1.json` | Consolidated discovery response |
-| `response_2.json` | Verification response |
-| `response_3.json` | Dive spot research response |
-| `response_4.json` | Targeted center response |
+Each task/batch receives only relevant records selected by the agent via explicit file/ID references. Reuse supported URLs without needless new searches. Preserve unresolved candidates and reasons; do not invent URLs. A shared domain suggests a possible duplicate but does not prove business identity. STEP06 alone produces the final `response_1.json`. A separate finalization session is provisional; merge 05.04/05.05 only if measured overhead justifies it.
 
-Preserve original URLs even when retaining a separately normalized comparison URL. Do not infer a website hostname from a business name. Store AI proposals separately from deterministic validation findings and evidence-backed acceptance decisions. Persist source observations and provenance, not private model chain-of-thought. URL syntax checks do not prove official ownership; evidence and an explicit verification policy are required.
+## Context and tool payload strategy (unverified)
 
-## Proposed lifecycle and evidence flow
+Proposed experimental values: contextWindow 32,768; maxTokens 8,192; reserveTokens 8,192; keepRecentTokens 4,096. A nominal threshold of 24,576 applies only if the installed implementation actually uses context minus reserve. Verify every value and actual request mapping before changes. A soft working target of 18–20K estimated tokens leaves room for tool output and finalization; it is not a new model limit. Auto-compaction remains an enabled fallback, not the primary mechanism, subject to future capability verification without changing shared settings.
 
-Future lifecycle: pending → running → output persisted → validation → checkpoint accepted → completed. Failure or interruption leaves explicit failed/interrupted status and the last accepted checkpoint. Exact enums and transition contracts remain open.
+Initial targeted batches: 4 queries × 3–5 results × 500–750 snippet characters. These are adjustable batch defaults, not global research limits. Expand when evidence is insufficient. Prefer full raw evidence saved outside model context and bounded excerpts returned to the model. The reported extension patch clips snippets and deduplicates within a batch; persistent raw capture, cross-call deduplication and bounded fetch have not been verified. Technical tooling must persist the only raw copy before clipping; it may enforce payload budgets without semantic decisions. A single oversized fetch can overflow a fresh context: future page/chunk reads and technical output budgets must be designed. Missing capabilities are blockers, not claims of implementation.
+
+The main agent receives compact artifact/status manifests, never full child transcripts, private reasoning or raw web payloads. Parent context also requires checkpoints and periodic fresh sessions carrying relevant persisted state and references. Compaction is never the only evidence archive.
+
+## Proposed run layout and contracts
+
+```text
+runs/<run_id>/request_1/
+  input.json
+  geography.json
+  candidates.json
+  unresolved_queue.json
+  coverage.json
+  candidates_resolved.json
+  resolution_report.json
+  review.json
+  evidence/index.json
+  evidence/<step>/<task>/<batch>.jsonl
+  continuation.json
+  checkpoints/<task>/<batch>/<attempt>/
+  logs/
+  state.json
+  response_1.json
+```
+
+These are proposed names only; no generated run directories or research records are created. The earlier flat `evidence.jsonl` remains a historical Phase 00 concept, superseded for Request 1 by indexed shards. Future `response_2.json`, `response_3.json` and `response_4.json` remain associated with their respective requests. Stable IDs, original URLs, queries and provenance connect candidates, evidence, indexes and manifests. See [proposed contracts](ARTIFACT_CONTRACTS.md).
+
+## Proposed sequential lifecycle
 
 ```mermaid
 sequenceDiagram
-  participant O as Orchestrator (proposed)
-  participant R as Run Store (proposed)
-  participant A as Isolated Agent Session (proposed)
-  participant V as Validator (proposed)
-  O->>R: Read accepted state and relevant evidence
-  O->>A: Start stage/batch with bounded context
-  A->>R: Persist observations, original URLs, provenance
-  A-->>O: Return structured proposals and evidence references
-  O->>V: Validate artifacts and supported facts
-  V-->>O: Findings and unresolved claims
-  O->>R: Accept consistent checkpoint or record failure
-  Note over O,R: Resume from last accepted checkpoint after interruption
-  O->>A: New independent session for next stage/batch
+  participant P as Python execution layer
+  participant M as Main agent
+  participant C as Isolated child session
+  participant F as Staging and raw evidence
+  participant V as Structural validator
+  participant K as Committed checkpoint
+  P->>M: Load accepted state and relevant references
+  M-->>P: Agent-authored bounded task manifest
+  Note over M,C: Main agent generation pauses while child runs
+  P->>C: Launch one child with independent context
+  C->>F: Save raw evidence, results and continuation
+  C-->>P: Compact completion manifest
+  P->>V: Check JSON, safe paths and artifact references
+  alt structural success
+    V-->>P: Structural acceptance only
+    P->>K: Atomically publish complete attempt
+    P->>M: Compact status and committed artifact references
+    M-->>P: Semantic review and next task/batch
+  else structural failure or interrupted attempt
+    V-->>P: Structural errors
+    P->>F: Preserve failed logs and staged attempt
+    P->>M: Compact error status; prior checkpoint remains valid
+  end
 ```
 
-## Proposed recovery and validation
+## Recovery and completion
 
-Future checkpoint design must address consistent commits across evidence and state, interrupted writes, stable evidence identifiers, idempotency, duplicate tool observations, retry policy, and version compatibility. Resume uses accepted persisted artifacts rather than reconstructed conversation history. Never silently truncate evidence; failures and unresolved records remain visible. Successful recovery must be demonstrated by interruption tests in later phases.
+The future execution layer stages writes and publishes a committed checkpoint atomically only after structural checks. Partial attempts cannot replace the last valid state. On restart read the last committed checkpoint; preserve failed logs and append-only evidence, and resolve retry/replay identity structurally. Agent-authored semantic decisions govern whether to continue, review or declare blocked. Repeated attempts that cannot progress must yield an explicit blocked/error state; never silently claim completion. Exact on-disk transaction semantics and enums remain proposals.
 
-Agents propose scope, relevance, candidate links, and evidence interpretations. Deterministic code will verify schemas, identifiers, artifact integrity, allowed transitions, and measurable constraints where practical. Ambiguity stays explicit and can require further evidence or human review. Deterministic success cannot alone certify factual correctness.
-
-No overall query/tool/time cap is allowed. Performance targets are measured outcomes; individual operations may need safe context budgets and observable cancellation/failure behavior. These policies require later approval and implementation.
+Future tests must cover simulated failure/restart, malformed JSON, oversized results, unresolved candidates, no raw transcript leakage and zero concurrent inference requests. No such behavior has been implemented or tested now. See [gated runtime verification plan](RUNTIME_VERIFICATION_PLAN.md) and [benchmark protocol](BENCHMARK.md).

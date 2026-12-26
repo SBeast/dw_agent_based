@@ -1,6 +1,6 @@
 {
   "status": "design_example_only",
-  "run_directory_pattern": "runs/{run_id}",
+  "run_directory_pattern": "runs/{run_id}/request_1",
   "independent_session_per_stage": true,
   "context_aware_batching": "planned",
   "global_research_limits": null,
@@ -26,7 +26,29 @@
         },
         {
           "id": "STEP05",
-          "placeholder": "prompts/request_1/step_05_url_resolution.md"
+          "placeholder": "prompts/request_1/step_05_url_resolution.md",
+          "tasks": [
+            {
+              "id": "STEP05.01",
+              "placeholder": "prompts/request_1/step_05/task_05_01_analysis.md"
+            },
+            {
+              "id": "STEP05.02",
+              "placeholder": "prompts/request_1/step_05/task_05_02_initial_search.md"
+            },
+            {
+              "id": "STEP05.03",
+              "placeholder": "prompts/request_1/step_05/task_05_03_ambiguity.md"
+            },
+            {
+              "id": "STEP05.04",
+              "placeholder": "prompts/request_1/step_05/task_05_04_review.md"
+            },
+            {
+              "id": "STEP05.05",
+              "placeholder": "prompts/request_1/step_05/task_05_05_finalize.md"
+            }
+          ]
         },
         {
           "id": "STEP06",
@@ -51,12 +73,37 @@
     "input.json",
     "geography.json",
     "candidates.json",
-    "evidence.jsonl",
+    "unresolved_queue.json",
     "coverage.json",
+    "candidates_resolved.json",
+    "resolution_report.json",
+    "review.json",
+    "evidence/index.json",
+    "evidence/{step}/{task}/{batch}.jsonl",
+    "continuation.json",
     "state.json",
-    "response_1.json",
-    "response_2.json",
-    "response_3.json",
-    "response_4.json"
-  ]
+    "response_1.json"
+  ],
+  "hierarchy": [
+    "request",
+    "step",
+    "agent_task",
+    "agent_batch"
+  ],
+  "semantic_owner": "agent",
+  "execution_layer": "domain_independent_python",
+  "independent_session_per_batch": true,
+  "delegation": {
+    "status": "proposed_unverified",
+    "mode": "sequential",
+    "max_active_llm_generations": 1,
+    "parent_waits": true,
+    "parent_return": "compact_manifest_only"
+  },
+  "artifact_contract_document": "docs/ARTIFACT_CONTRACTS.md",
+  "future_request_outputs": {
+    "2": "response_2.json",
+    "3": "response_3.json",
+    "4": "response_4.json"
+  }
 }

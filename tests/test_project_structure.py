@@ -1,4 +1,4 @@
-"""Offline Phase 00 contract checks; no research or runtime integrations."""
+"""Offline skeleton contract checks; no research or runtime integrations."""
 from pathlib import Path
 import importlib
 import json
@@ -36,7 +36,7 @@ def test_reserved_directory(relative):
     assert (ROOT / relative).is_dir()
     assert (ROOT / relative / ".gitkeep").is_file()
 
-@pytest.mark.parametrize("name", ["models", "agents", "pipeline"])
+@pytest.mark.parametrize("name", ["models", "agents", "pipeline", "muse_poc"])
 def test_example_json_is_object(name):
     data = json.loads((ROOT / "config" / f"{name}.example.json").read_text(encoding="utf-8"))
     assert isinstance(data, dict)
@@ -56,8 +56,8 @@ def test_package_import(module):
     assert Path(imported.__file__).resolve().is_relative_to(ROOT / "src")
 
 def test_prompt_files_are_placeholders():
-    paths = sorted((ROOT / "prompts/request_1").glob("*.md"))
-    assert len(paths) == 6
+    paths = sorted((ROOT / "prompts/request_1").rglob("*.md"))
+    assert len(paths) == 11
     for path in paths:
         text = path.read_text(encoding="utf-8")
         assert "PLACEHOLDER — NOT AN EXECUTABLE RESEARCH PROMPT" in text

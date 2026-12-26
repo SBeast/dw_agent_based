@@ -17,6 +17,15 @@
       "version": "0.1.1",
       "variant": "DivingWorld Fixed",
       "source_policy": "external_dependency_do_not_copy_or_modify"
-    }
+    },
+    "proposed_http_workers": 4
+  },
+  "delegation": {
+    "status": "proposed_unverified",
+    "native_support": "unknown",
+    "fallback": "independent_sessions_with_agent_authored_task_manifest",
+    "max_active_llm_generations": 1,
+    "parent_waits": true,
+    "return_payload": "compact_manifest_only"
   }
 }
